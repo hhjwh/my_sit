@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>闲淘 - 二手交易平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FF9F1C',
+            secondary: '#2EC4B6',
+            dark: '#1A1A2E',
+            light: '#F7F7F9',
+            muted: '#6B7280'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-hover {
+        @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+      }
+      .btn-primary {
+        @apply bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary/90 active:scale-95;
+      }
+      .btn-secondary {
+        @apply bg-white border border-gray-300 px-4 py-2 rounded-lg font-medium transition-all hover:bg-gray-50 active:scale-95;
+      }
+      .input-field {
+        @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+  <!-- 导航栏 -->
+  <nav class="fixed top-0 left-0 right-0 bg-white shadow-sm z-50 transition-all duration-300" id="navbar">
+    <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+      <!-- Logo -->
+      <div class="flex items-center space-x-1">
+        <i class="fa fa-shopping-bag text-primary text-2xl"></i>
+        <span class="text-xl font-bold text-primary">闲淘</span>
+      </div>
+      
+      <!-- 搜索栏 - 桌面版 -->
+      <div class="hidden md:flex flex-1 max-w-xl mx-8">
+        <div class="relative w-full">
+          <input 
+            type="text" 
+            id="search-input"
+            placeholder="搜索宝贝" 
+            class="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all"
+          >
+          <i class="fa fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        </div>
+      </div>
+      
+      <!-- 用户操作 -->
+      <div class="flex items-center space-x-4">
+        <button class="hidden md:block text-gray-600 hover:text-primary transition-colors">
+          <i class="fa fa-bell-o text-lg"></i>
+        </button>
+        <button id="user-btn" class="flex items-center space-x-2 text-gray-600 hover:text-primary transition-colors">
+          <i class="fa fa-user-o text-lg"></i>
+          <span id="username-display" class="hidden md:inline">登录/注册</span>
+        </button>
+        <button class="btn-primary hidden md:flex items-center space-x-1">
+          <i class="fa fa-plus"></i>
+          <span>发布</span>
+        </button>
+      </div>
+    </div>
+    
+    <!-- 搜索栏 - 移动版 -->
+    <div class="md:hidden px-4 pb-3">
+      <div class="relative w-full">
+        <input 
+          type="text" 
+          id="mobile-search-input"
+          placeholder="搜索宝贝" 
+          class="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none transition-all"
+        >
+        <i class="fa fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 pt-28 md:pt-24 pb-16">
+    <!-- 分类导航 -->
+    <div class="mb-6 overflow-x-auto scrollbar-hide">
+      <div class="flex space-x-4 md:space-x-6 pb-2">
+        <button class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-primary text-white font-medium" data-category="all">全部</button>
+        <button class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-category="electronics">数码产品</button>
+        <button class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-category="clothing">服饰鞋包</button>
+        <button class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-category="home">家居生活</button>
+        <button class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-category="beauty">美妆护肤</button>
+        <button class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-category="books">图书音像</button>
+        <button class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-category="sports">运动户外</button>
+      </div>
+    </div>
+    
+    <!-- 商品网格 -->
+    <div id="products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
+      <!-- 商品卡片将通过JS动态生成 -->
+    </div>
+    
+    <!-- 空状态 -->
+    <div id="empty-state" class="hidden flex flex-col items-center justify-center py-20">
+      <i class="fa fa-search text-6xl text-gray-300 mb-4"></i>
+      <h3 class="text-xl font-medium text-gray-500 mb-2">没有找到相关商品</h3>
+      <p class="text-gray-400">试试其他关键词或分类吧</p>
+    </div>
+  </main>
+
+  <!-- 底部导航 - 移动版 -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
+    <div class="flex justify-around items-center py-2">
+      <a href="#" class="flex flex-col items-center py-1 px-3 text-primary">
+        <i class="fa fa-home text-xl"></i>
+        <span class="text-xs mt-1">首页</span>
+      </a>
+      <a href="#" class="flex flex-col items-center py-1 px-3 text-gray-500">
+        <i class="fa fa-compass text-xl"></i>
+        <span class="text-xs mt-1">发现</span>
+      </a>
+      <a href="#" class="flex flex-col items-center py-1 px-3">
+        <div class="bg-primary text-white rounded-full w-12 h-12 flex items-center justify-center -mt-5 shadow-lg">
+          <i class="fa fa-plus text-xl"></i>
+        </div>
+      </a>
+      <a href="#" class="flex flex-col items-center py-1 px-3 text-gray-500">
+        <i class="fa fa-comment-o text-xl"></i>
+        <span class="text-xs mt-1">消息</span>
+      </a>
+      <a href="#" class="flex flex-col items-center py-1 px-3 text-gray-500">
+        <i class="fa fa-user-o text-xl"></i>
+        <span class="text-xs mt-1">我的</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- 注册/登录模态框 -->
+  <div id="auth-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="bg-white rounded-xl w-full max-w-md mx-4 transform scale-95 transition-transform duration-300" id="auth-modal-content">
+      <div class="p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold" id="auth-title">欢迎来到闲淘</h2>
+          <button id="close-auth-modal" class="text-gray-400 hover:text-gray-600 transition-colors">
+            <i class="fa fa-times text-xl"></i>
+          </button>
+        </div>
+        
+        <!-- 登录表单 -->
+        <div id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+            <input type="text" id="login-username" class="input-field" placeholder="请输入用户名">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+            <input type="password" id="login-password" class="input-field" placeholder="请输入密码">
+          </div>
+          <div class="text-red-500 text-sm hidden" id="login-error">用户名或密码错误</div>
+          <button id="login-submit" class="btn-primary w-full py-3">登录</button>
+          <div class="text-center text-sm text-gray-500">
+            还没有账号？<button id="switch-to-register" class="text-primary hover:underline">立即注册</button>
+          </div>
+        </div>
+        
+        <!-- 注册表单 -->
+        <div id="register-form" class="space-y-4 hidden">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+            <input type="text" id="register-username" class="input-field" placeholder="请输入用户名">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">手机号</label>
+            <input type="tel" id="register-phone" class="input-field" placeholder="请输入手机号">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+            <input type="password" id="register-password" class="input-field" placeholder="请设置密码（至少6位）">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">确认密码</label>
+            <input type="password" id="register-confirm-password" class="input-field" placeholder="请再次输入密码">
+          </div>
+          <div class="text-red-500 text-sm hidden" id="register-error"></div>
+          <button id="register-submit" class="btn-primary w-full py-3">注册</button>
+          <div class="text-center text-sm text-gray-500">
+            已有账号？<button id="switch-to-login" class="text-primary hover:underline">立即登录</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 商品详情模态框 -->
+  <div id="product-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 opacity-0 pointer-events-none transition-opacity duration-300 overflow-y-auto">
+    <div class="bg-white rounded-xl w-full max-w-4xl mx-4 my-8 transform scale-95 transition-transform duration-300" id="product-modal-content">
+      <button id="close-product-modal" class="absolute top-4 right-4 text-white bg-black/30 hover:bg-black/50 rounded-full w-8 h-8 flex items-center justify-center transition-colors z-10">
+        <i class="fa fa-times"></i>
+      </button>
+      
+      <div class="grid md:grid-cols-2 gap-0">
+        <!-- 商品图片 -->
+        <div class="bg-gray-100 rounded-tl-xl rounded-tr-xl md:rounded-tr-none md:rounded-bl-xl">
+          <div id="product-images" class="relative h-80 md:h-full">
+            <!-- 图片将通过JS动态生成 -->
+          </div>
+        </div>
+        
+        <!-- 商品信息 -->
+        <div class="p-6 md:max-h-[600px] md:overflow-y-auto">
+          <div class="mb-4">
+            <span id="product-price" class="text-3xl font-bold text-red-500"></span>
+            <h1 id="product-title" class="text-xl font-semibold mt-2"></h1>
+          </div>
+          
+          <div class="flex items-center mb-6 pb-6 border-b border-gray-200">
+            <div id="seller-avatar" class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 mr-3">
+              <i class="fa fa-user"></i>
+            </div>
+            <div>
+              <div id="seller-name" class="font-medium"></div>
+              <div class="text-sm text-gray-500 flex items-center">
+                <span id="seller-location"></span>
+                <span class="mx-1">·</span>
+                <span id="product-post-time"></span>
+              </div>
+            </div>
+            <button class="ml-auto btn-secondary text-sm">
+              <i class="fa fa-plus mr-1"></i>关注
+            </button>
+          </div>
+          
+          <div class="mb-6">
+            <h3 class="font-medium mb-3">商品描述</h3>
+            <p id="product-description" class="text-gray-600 leading-relaxed"></p>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-3 mb-6">
+            <button class="btn-secondary flex items-center justify-center">
+              <i class="fa fa-comment-o mr-2"></i>我想要
+            </button>
+            <button class="btn-primary flex items-center justify-center">
+              <i class="fa fa-shopping-cart mr-2"></i>立即购买
+            </button>
+          </div>
+          
+          <div class="text-sm text-gray-500">
+            <div class="flex items-center mb-2">
+              <i class="fa fa-shield text-green-500 mr-2"></i>
+              <span>平台担保 · 放心交易</span>
+            </div>
+            <div class="flex items-center">
+              <i class="fa fa-exclamation-circle text-yellow-500 mr-2"></i>
+              <span>二手商品，非质量问题不退不换</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 模拟商品数据
+    const products = [
+      {
+        id: 1,
+        title: "Apple iPhone 13 Pro 256GB 远峰蓝色 95新",
+        price: 4999,
+        originalPrice: 7999,
+        images: [
+          "https://picsum.photos/id/1/600/600",
+          "https://picsum.photos/id/2/600/600",
+          "https://picsum.photos/id/3/600/600"
+        ],
+        category: "electronics",
+        description: "自用iPhone 13 Pro，256GB远峰蓝色，电池健康85%，无拆无修，功能全部正常。外观有轻微使用痕迹，屏幕一直贴钢化膜，无划痕。配件有原装充电器和数据线，盒子找不到了。适合日常使用，性价比很高。",
+        seller: "数码达人小王",
+        location: "北京",
+        postTime: "2小时前"
+      },
+      {
+        id: 2,
+        title: "Nike Air Jordan 1 芝加哥 42码 几乎全新",
+        price: 1899,
+        originalPrice: 1299,
+        images: [
+          "https://picsum.photos/id/21/600/600",
+          "https://picsum.photos/id/22/600/600",
+          "https://picsum.photos/id/23/600/600"
+        ],
+        category: "clothing",
+        description: "经典AJ1芝加哥配色，42码，只穿过一次，几乎全新。鞋盒、防尘袋、鞋带都齐全。因为尺码买小了，所以忍痛转让。正品支持鉴定，假的白送。",
+        seller: "球鞋收藏家",
+        location: "上海",
+        postTime: "昨天"
+      },
+      {
+        id: 3,
+        title: "北欧风格实木茶几 简约现代 9成新",
+        price: 599,
+        originalPrice: 1299,
+        images: [
+          "https://picsum.photos/id/42/600/600",
+          "https://picsum.photos/id/43/600/600",
+          "https://picsum.photos/id/44/600/600"
+        ],
+        category: "home",
+        description: "北欧风格实木茶几，白橡木材质，做工精细，质感很好。尺寸120*60*45cm，适合小户型客厅。使用了一年多，有轻微使用痕迹，没有损坏。因为搬家带不走，低价转让。自提优先，可帮忙叫货拉拉。",
+        seller: "家居爱好者",
+        location: "广州",
+        postTime: "3天前"
+      },
+      {
+        id: 4,
+        title: "SK-II神仙水230ml 全新未拆封",
+        price: 899,
+        originalPrice: 1590,
+        images: [
+          "https://picsum.photos/id/64/600/600",
+          "https://picsum.photos/id/65/600/600"
+        ],
+        category: "beauty",
+        description: "SK-II神仙水230ml，全新未拆封，保质期到2025年10月。朋友送的礼物，自己用不完，所以转让。绝对正品，支持专柜验货。不议价，非诚勿扰。",
+        seller: "美妆小铺",
+        location: "深圳",
+        postTime: "1天前"
+      },
+      {
+        id: 5,
+        title: "《三体》全集 刘慈欣 精装版",
+        price: 68,
+        originalPrice: 168,
+        images: [
+          "https://picsum.photos/id/24/600/600",
+          "https://picsum.photos/id/25/600/600"
+        ],
+        category: "books",
+        description: "《三体》全集精装版，刘慈欣代表作，科幻迷必读。书很新，只看过一遍，没有笔记和折痕。保存完好，适合收藏。",
+        seller: "书虫之家",
+        location: "杭州",
+        postTime: "5天前"
+      },
+      {
+        id: 6,
+        title: "迪卡侬山地自行车 27.5寸 21速",
+        price: 799,
+        originalPrice: 1499,
+        images: [
+          "https://picsum.photos/id/10/600/600",
+          "https://picsum.photos/id/11/600/600"
+        ],
+        category: "sports",
+        description: "迪卡侬入门级山地自行车，27.5寸轮径，21速变速，前后碟刹。骑了不到半年，因为工作调动，用不上了。车况良好，没有任何问题。送头盔、锁、打气筒。",
+        seller: "骑行爱好者",
+        location: "成都",
+        postTime: "4天前"
+      },
+      {
+        id: 7,
+        title: "MacBook Pro 14英寸 M1 Pro 16GB+512GB",
+        price: 10999,
+        originalPrice: 14999,
+        images: [
+          "https://picsum.photos/id/48/600/600",
+          "https://picsum.photos/id/49/600/600"
+        ],
+        category: "electronics",
+        description: "2021款MacBook Pro 14英寸，M1 Pro芯片，16GB内存，512GB固态硬盘。电池循环次数120次，健康度98%。外观几乎全新，无任何划痕和磕碰。配件齐全，有原装充电器和数据线，包装盒也在。因为换了新款，所以出售。",
+        seller: "苹果控",
+        location: "北京",
+        postTime: "6小时前"
+      },
+      {
+        id: 8,
+        title: "优衣库羽绒服 男款 L码 黑色",
+        price: 299,
+        originalPrice: 799,
+        images: [
+          "https://picsum.photos/id/91/600/600",
+          "https://picsum.photos/id/92/600/600"
+        ],
+        category: "clothing",
+        description: "优衣库轻薄羽绒服，男款L码，黑色。穿了一个冬天，洗过一次，没有破损和污渍。保暖性很好，轻便易携带。因为长胖了穿不下，所以转让。",
+        seller: "简约生活",
+        location: "南京",
+        postTime: "2天前"
+      },
+      {
+        id: 9,
+        title: "戴森V10吸尘器 国行正品",
+        price: 1899,
+        originalPrice: 3990,
+        images: [
+          "https://picsum.photos/id/96/600/600",
+          "https://picsum.photos/id/97/600/600"
+        ],
+        category: "home",
+        description: "戴森V10吸尘器，国行正品，使用了两年多。吸力强劲，功能正常。配件有地板吸头、沙发吸头、缝隙吸头和床褥吸头。电池续航还可以，标准模式能用40分钟左右。因为换了新款，所以出售。",
+        seller: "精致生活家",
+        location: "武汉",
+        postTime: "1周前"
+      },
+      {
+        id: 10,
+        title: "雅诗兰黛小棕瓶精华 100ml 全新",
+        price: 699,
+        originalPrice: 1180,
+        images: [
+          "https://picsum.photos/id/66/600/600",
+          "https://picsum.photos/id/67/600/600"
+        ],
+        category: "beauty",
+        description: "雅诗兰黛小棕瓶精华100ml，全新未拆封，保质期到2025年8月。免税店购入，有购买记录。自己用不完，低价转让。不议价，非诚勿扰。",
+        seller: "免税店代购",
+        location: "上海",
+        postTime: "3天前"
+      }
+    ];
+
+    // DOM元素
+    const authModal = document.getElementById('auth-modal');
+    const authModalContent = document.getElementById('auth-modal-content');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const authTitle = document.getElementById('auth-title');
+    const userBtn = document.getElementById('user-btn');
+    const usernameDisplay = document.getElementById('username-display');
+    const productsGrid = document.getElementById('products-grid');
+    const emptyState = document.getElementById('empty-state');
+    const productModal = document.getElementById('product-modal');
+    const productModalContent = document.getElementById('product-modal-content');
+    const searchInput = document.getElementById('search-input');
+    const mobileSearchInput = document.getElementById('mobile-search-input');
+    const categoryBtns = document.querySelectorAll('.category-btn');
+    const navbar = document.getElementById('navbar');
+
+    // 全局变量
+    let currentUser = null;
+    let currentCategory = 'all';
+    let searchQuery = '';
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      // 检查是否已登录
+      checkLoginStatus();
+      
+      // 渲染商品
+      renderProducts();
+      
+      // 事件监听
+      setupEventListeners();
+      
+      // 滚动效果
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 10) {
+          navbar.classList.add('shadow-md');
+        } else {
+          navbar.classList.remove('shadow-md');
+        }
+      });
+    });
+
+    // 设置事件监听
+    function setupEventListeners() {
+      // 用户按钮点击
+      userBtn.addEventListener('click', () => {
+        if (currentUser) {
+          // 已登录，跳转到个人中心
+          alert('跳转到个人中心');
+        } else {
+          // 未登录，显示登录模态框
+          showAuthModal('login');
+        }
+      });
+      
+      // 关闭认证模态框
+      document.getElementById('close-auth-modal').addEventListener('click', hideAuthModal);
+      
+      // 切换到注册表单
+      document.getElementById('switch-to-register').addEventListener('click', () => {
+        showAuthModal('register');
+      });
+      
+      // 切换到登录表单
+      document.getElementById('switch-to-login').addEventListener('click', () => {
+        showAuthModal('login');
+      });
+      
+      // 登录提交
+      document.getElementById('login-submit').addEventListener('click', handleLogin);
+      
+      // 注册提交
+      document.getElementById('register-submit').addEventListener('click', handleRegister);
+      
+      // 搜索功能
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.toLowerCase();
+        renderProducts();
+      });
+      
+      mobileSearchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.toLowerCase();
+        renderProducts();
+      });
+      
+      // 分类筛选
+      categoryBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          categoryBtns.forEach(b => {
+            b.classList.remove('bg-primary', 'text-white');
+            b.classList.add('bg-gray-100', 'hover:bg-gray-200');
+          });
+          btn.classList.remove('bg-gray-100', 'hover:bg-gray-200');
+          btn.classList.add('bg-primary', 'text-white');
+          currentCategory = btn.dataset.category;
+          renderProducts();
+        });
+      });
+      
+      // 关闭商品详情模态框
+      document.getElementById('close-product-modal').addEventListener('click', hideProductModal);
+      
+      // 点击模态框背景关闭
+      authModal.addEventListener('click', (e) => {
+        if (e.target === authModal) {
+          hideAuthModal();
+        }
+      });
+      
+      productModal.addEventListener('click', (e) => {
+        if (e.target === productModal) {
+          hideProductModal();
+        }
+      });
+      
+      // 阻止模态框内容区域点击事件冒泡
+      authModalContent.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+      
+      productModalContent.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+    }
+
+    // 检查登录状态
+    function checkLoginStatus() {
+      const savedUser = localStorage.getItem('currentUser');
+      if (savedUser) {
+        currentUser = JSON.parse(savedUser);
+        usernameDisplay.textContent = currentUser.username;
+      }
+    }
+
+    // 显示认证模态框
+    function showAuthModal(type) {
+      authModal.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        authModalContent.classList.remove('scale-95');
+        authModalContent.classList.add('scale-100');
+      }, 10);
+      
+      if (type === 'login') {
+        loginForm.classList.remove('hidden');
+        registerForm.classList.add('hidden');
+        authTitle.textContent = '欢迎回来';
+      } else {
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+        authTitle.textContent = '创建账号';
+      }
+      
+      // 清空错误信息
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('register-error').classList.add('hidden');
+    }
+
+    // 隐藏认证模态框
+    function hideAuthModal() {
+      authModalContent.classList.remove('scale-100');
+      authModalContent.classList.add('scale-95');
+      setTimeout(() => {
+        authModal.classList.add('opacity-0', 'pointer-events-none');
+      }, 300);
+    }
+
+    // 处理登录
+    function handleLogin() {
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      const loginError = document.getElementById('login-error');
+      
+      if (!username || !password) {
+        loginError.textContent = '请输入用户名和密码';
+        loginError.classList.remove('hidden');
+        return;
+      }
+      
+      // 从localStorage获取用户数据
+      const users = JSON.parse(localStorage.getItem('users') || '[]');
+      const user = users.find(u => u.username === username && u.password === password);
+      
+      if (user) {
+        // 登录成功
+        currentUser = user;
+        localStorage.setItem('currentUser', JSON.stringify(user));
+        usernameDisplay.textContent = user.username;
+        hideAuthModal();
+        
+        // 清空输入框
+        document.getElementById('login-username').value = '';
+        document.getElementById('login-password').value = '';
+      } else {
+        loginError.textContent = '用户名或密码错误';
+        loginError.classList.remove('hidden');
+      }
+    }
+
+    // 处理注册
+    function handleRegister() {
+      const username = document.getElementById('register-username').value.trim();
+      const phone = document.getElementById('register-phone').value.trim();
+      const password = document.getElementById('register-password').value;
+      const confirmPassword = document.getElementById('register-confirm-password').value;
+      const registerError = document.getElementById('register-error');
+      
+      // 表单验证
+      if (!username) {
+        registerError.textContent = '请输入用户名';
+        registerError.classList.remove('hidden');
+        return;
+      }
+      
+      if (!phone) {
+        registerError.textContent = '请输入手机号';
+        registerError.classList.remove('hidden');
+        return;
+      }
+      
+      if (!/^1[3-9]\d{9}$/.test(phone)) {
+        registerError.textContent = '请输入正确的手机号格式';
+        registerError.classList.remove('hidden');
+        return;
+      }
+      
+      if (!password || password.length < 6) {
+        registerError.textContent = '密码至少6位';
+        registerError.classList.remove('hidden');
+        return;
+      }
+      
+      if (password !== confirmPassword) {
+        registerError.textContent = '两次输入的密码不一致';
+        registerError.classList.remove('hidden');
+        return;
+      }
+      
+      // 检查用户名是否已存在
+      const users = JSON.parse(localStorage.getItem('users') || '[]');
+      if (users.some(u => u.username === username)) {
+        registerError.textContent = '用户名已存在';
+        registerError.classList.remove('hidden');
+        return;
+      }
+      
+      // 注册成功
+      const newUser = { username, phone, password };
+      users.push(newUser);
+      localStorage.setItem('users', JSON.stringify(users));
+      
+      // 自动登录
+      currentUser = newUser;
+      localStorage.setItem('currentUser', JSON.stringify(newUser));
+      usernameDisplay.textContent = newUser.username;
+      hideAuthModal();
+      
+      // 清空输入框
+      document.getElementById('register-username').value = '';
+      document.getElementById('register-phone').value = '';
+      document.getElementById('register-password').value = '';
+      document.getElementById('register-confirm-password').value = '';
+    }
+
+    // 渲染商品列表
+    function renderProducts() {
+      // 筛选商品
+      let filteredProducts = products;
+      
+      // 按分类筛选
+      if (currentCategory !== 'all') {
+        filteredProducts = filteredProducts.filter(p => p.category === currentCategory);
+      }
+      
+      // 按搜索关键词筛选
+      if (searchQuery) {
+        filteredProducts = filteredProducts.filter(p => 
+          p.title.toLowerCase().includes(searchQuery) || 
+          p.description.toLowerCase().includes(searchQuery)
+        );
+      }
+      
+      // 清空商品网格
+      productsGrid.innerHTML = '';
+      
+      // 显示空状态或商品列表
+      if (filteredProducts.length === 0) {
+        emptyState.classList.remove('hidden');
+        productsGrid.classList.add('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        productsGrid.classList.remove('hidden');
+        
+        // 生成商品卡片
+        filteredProducts.forEach(product => {
+          const productCard = document.createElement('div');
+          productCard.className = 'bg-white rounded-xl overflow-hidden shadow-sm card-hover';
+          productCard.innerHTML = `
+            <div class="relative aspect-square bg-gray-100">
+              <img src="${product.images[0]}" alt="${product.title}" class="w-full h-full object-cover">
+              <div class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
+                ${Math.round((1 - product.price / product.originalPrice) * 100)}% OFF
+              </div>
+            </div>
+            <div class="p-3">
+              <div class="text-xl font-bold text-red-500 mb-1">¥${product.price}</div>
+              <h3 class="text-sm line-clamp-2 mb-2 h-10">${product.title}</h3>
+              <div class="flex items-center text-xs text-gray-500">
+                <span>${product.seller}</span>
+                <span class="mx-1">·</span>
+                <span>${product.location}</span>
+              </div>
+            </div>
+          `;
+          
+          // 点击商品卡片查看详情
+          productCard.addEventListener('click', () => {
+            if (!currentUser) {
+              showAuthModal('login');
+              return;
+            }
+            showProductDetail(product);
+          });
+          
+          productsGrid.appendChild(productCard);
+        });
+      }
+    }
+
+    // 显示商品详情
+    function showProductDetail(product) {
+      // 填充商品信息
+      document.getElementById('product-price').textContent = `¥${product.price}`;
+      document.getElementById('product-title').textContent = product.title;
+      document.getElementById('product-description').textContent = product.description;
+      document.getElementById('seller-name').textContent = product.seller;
+      document.getElementById('seller-location').textContent = product.location;
+      document.getElementById('product-post-time').textContent = product.postTime;
+      
+      // 生成商品图片
+      const productImages = document.getElementById('product-images');
+      productImages.innerHTML = '';
+      
+      product.images.forEach((img, index) => {
+        const imgElement = document.createElement('img');
+        imgElement.src = img;
+        imgElement.alt = `${product.title} - 图片${index + 1}`;
+        imgElement.className = `w-full h-full object-cover ${index === 0 ? 'block' : 'hidden'}`;
+        productImages.appendChild(imgElement);
+      });
+      
+      // 显示模态框
+      productModal.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        productModalContent.classList.remove('scale-95');
+        productModalContent.classList.add('scale-100');
+      }, 10);
+      
+      // 图片轮播（简单实现）
+      let currentImageIndex = 0;
+      const images = productImages.querySelectorAll('img');
+      
+      // 自动轮播
+      const interval = setInterval(() => {
+        images[currentImageIndex].classList.add('hidden');
+        currentImageIndex = (currentImageIndex + 1) % images.length;
+        images[currentImageIndex].classList.remove('hidden');
+      }, 3000);
+      
+      // 关闭模态框时清除轮播
+      document.getElementById('close-product-modal').addEventListener('click', () => {
+        clearInterval(interval);
+      }, { once: true });
+    }
+
+    // 隐藏商品详情模态框
+    function hideProductModal() {
+      productModalContent.classList.remove('scale-100');
+      productModalContent.classList.add('scale-95');
+      setTimeout(() => {
+        productModal.classList.add('opacity-0', 'pointer-events-none');
+      }, 300);
+    }
+
+    // 初次进入检查是否已登录，未登录则显示注册页面
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        if (!currentUser) {
+          showAuthModal('register');
+        }
+      }, 500);
+    });
+  </script>
+</body>
+</html>
